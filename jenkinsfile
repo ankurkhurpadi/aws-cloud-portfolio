@@ -1,35 +1,46 @@
+```groovy
 pipeline {
     agent any
 
-    environment {
-        SSH_CRED = 'node-pipeline-key'               // Jenkins credential ID
-        SERVER_IP = '172.31.0.99'          // Your Deploy EC2 IP
-        REMOTE_USER = 'ubuntu'
-        WEB_DIR = '/var/www/html/'
-    }
-
     stages {
+
         stage('Clone Repo') {
             steps {
-                git url: 'https://github.com/ankurkhurpadi/aws-cloud-portfolio.git', branch: 'main'
+                echo 'Repository checked out successfully'
             }
         }
 
         stage('Deploy to Apache Server') {
             steps {
-                sshagent(credentials: ["${SSH_CRED}"]) {
+                sshagent(['node-pipeline-key']) {
+
                     sh '''
-                        echo "Cleaning old files on server..."
-                        ssh -o StrictHostKeyChecking=no ${REMOTE_USER}@${SERVER_IP} "sudo rm -rf ${WEB_DIR}/*"
+                        echo "Cleaning old website files..."
 
-                        echo "Uploading new files to /tmp on server..."
-                        scp -r index.html css js fonts images ${REMOTE_USER}@${SERVER_IP}:/tmp/
+                        ssh -o StrictHostKeyChecking=no ubuntu@172.31.0.99 \
+                        "sudo find /var/www/html -mindepth 1 -delete"
 
-                        echo "Deploying files to Apache directory..."
-                        ssh -o StrictHostKeyChecking=no ${REMOTE_USER}@${SERVER_IP} "sudo cp -r /tmp/index.html /tmp/css /tmp/js /tmp/fonts /tmp/images ${WEB_DIR}/"
+                        echo "Uploading portfolio website..."
+
+                        scp -o StrictHostKeyChecking=no \
+                        index.html style.css script.js \
+                        ubuntu@172.31.0.99:/tmp/
+
+                        echo "Moving files to Apache directory..."
+
+                        ssh -o StrictHostKeyChecking=no ubuntu@172.31.0.99 \
+                        "sudo mv /tmp/index.html /tmp/style.css /tmp/script.js /var/www/html/"
+
+                        echo "Setting permissions..."
+
+                        ssh -o StrictHostKeyChecking=no ubuntu@172.31.0.99 \
+                        "sudo chown -R www-data:www-data /var/www/html"
+
+                        echo "Deployment completed successfully!"
                     '''
                 }
             }
         }
     }
 }
+```
