@@ -11,7 +11,7 @@ pipeline {
     stages {
         stage('Clone Repo') {
             steps {
-                git url: 'https://github.com/ankurkhurpadi/portfolio-app-deployment-CICD.git', branch: 'main'
+                git url: 'https://github.com/ankurkhurpadi/aws-cloud-portfolio.git', branch: 'main'
             }
         }
 
